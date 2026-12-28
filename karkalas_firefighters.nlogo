@@ -697,21 +697,6 @@ HORIZONTAL
 
 SLIDER
 35
-289
-207
-322
-forest-duration
-forest-duration
-0
-100
-89.0
-1
-1
-NIL
-HORIZONTAL
-
-SLIDER
-35
 330
 207
 363

@@ -34,5 +34,3 @@ test('the program knows every choice of the wind menu', () => {
   assert.equal(list[0], '0');
   assert.deepEqual([...list].sort(), menu[7].trim().split(' ').sort());
 });
-
-test('the forest-duration slider does something', { todo: 'the program never reads it' }, () => assert.ok(words.has('forest-duration')));
