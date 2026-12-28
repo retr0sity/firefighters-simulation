@@ -345,7 +345,42 @@
 
         @media (max-width: 1400px) {
             .main-grid {
-                grid-template-columns: 1fr;
+                grid-template-columns: minmax(0, 1fr); /* no wider than the screen */
+            }
+        }
+
+        /* In one column: first the map, then the buttons, then the settings */
+        @media (max-width: 1400px) {
+            .canvas-container {
+                order: -1;
+            }
+
+            .controls {
+                display: flex;
+                flex-direction: column;
+            }
+
+            .controls button {
+                order: -1;
+            }
+        }
+
+        #canvas {
+            max-width: 100%;
+            height: auto;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            header {
+                padding: 60px 15px 20px; /* room for the info button */
+            }
+
+            h1 {
+                font-size: 1.8em;
             }
         }
     </style>
@@ -360,7 +395,7 @@
 
         <div class="main-grid">
             <!-- Left Panel: Controls -->
-            <div class="panel">
+            <div class="panel controls">
                 <h3>🎮 Setup Controls</h3>
                 
                 <div class="control-group">
@@ -606,7 +641,7 @@
                 <h3>💡 Pro Tips</h3>
                 <ul style="padding-left: 20px; margin: 10px 0;">
                     <li>• Balance your resources - too many scouters without enough firefighters wastes detection</li>
-                    <li• Watch for "traffic jams" - ground units can get blocked by trees or each other</li>
+                    <li>• Watch for "traffic jams" - ground units can get blocked by trees or each other</li>
                     <li>• Use the "Auto-Start Fires" to test your system's sustainability</li>
                     <li>• Experiment with wind direction to see how it affects fire spread patterns</li>
                     <li>• The burn duration gives you a time window to respond - use it wisely!</li>
@@ -747,19 +782,6 @@
                             // Create new fire marker
                             fireMarkers.push({ x: tree.x, y: tree.y, tree: tree, assigned: false });
                             fireDetections++;
-                            
-                            // Find ONE available ground unit (not assigned and not returning to base)
-                            const availableUnit = groundUnits.find(unit => 
-                                !unit.assignedToFire && !unit.returningToBase && unit.currentWater > 0
-                            );
-                            
-                            if (availableUnit) {
-                                availableUnit.targetFire = tree;
-                                availableUnit.assignedToFire = true;
-                                // Mark fire as assigned
-                                const marker = fireMarkers.find(m => m.tree === tree);
-                                if (marker) marker.assigned = true;
-                            }
                         }
                         
                         // Set this fire as target for monitoring if we don't have one
@@ -885,11 +907,8 @@
                             this.currentWater--;
                             waterUsed++;
                             
-                            // Remove fire marker at this location
-                            fireMarkers = fireMarkers.filter(m => {
-                                const markerDist = Math.sqrt((m.x - this.targetFire.x) ** 2 + (m.y - this.targetFire.y) ** 2);
-                                return markerDist > 20;
-                            });
+                            // Remove the marker of this fire. Fires next to it keep theirs
+                            fireMarkers = fireMarkers.filter(m => m.tree !== this.targetFire);
                             
                             // Release assignment
                             this.targetFire = null;
@@ -1050,13 +1069,39 @@
             // Start initial fires
             const initialFires = parseInt(document.getElementById('initial-fires').value);
             const healthyTrees = trees.filter(t => t.state === 0);
-            for (let i = 0; i < Math.min(initialFires, healthyTrees.length); i++) {
-                const randomTree = healthyTrees[Math.floor(Math.random() * healthyTrees.length)];
+            const count = Math.min(initialFires, healthyTrees.length);
+            for (let i = 0; i < count; i++) {
+                // Take the tree out of the list, so that it is not picked twice
+                const [randomTree] = healthyTrees.splice(Math.floor(Math.random() * healthyTrees.length), 1);
                 randomTree.state = 1;
             }
 
             updateStats();
             draw();
+        }
+
+        // Sends the nearest free truck to every fire that is still waiting for one
+        function sendTrucks() {
+            for (const marker of fireMarkers) {
+                if (marker.assigned) continue;
+                const free = groundUnits.filter(unit => !unit.assignedToFire && !unit.returningToBase && unit.currentWater > 0);
+                if (free.length === 0) return;
+                const nearest = free.reduce((a, b) => a.distance(marker) <= b.distance(marker) ? a : b);
+                nearest.targetFire = marker.tree;
+                nearest.assignedToFire = true;
+                marker.assigned = true;
+            }
+        }
+
+        // Whether the wind carries fire from one tree to the other. As in the NetLogo model, north wind means towards the north
+        function windAllows(from, to) {
+            switch (document.getElementById('wind-direction').value) {
+                case '1': return to.y < from.y;
+                case '2': return to.x > from.x;
+                case '3': return to.y > from.y;
+                case '4': return to.x < from.x;
+                default: return true;
+            }
         }
 
         function spreadFire() {
@@ -1070,7 +1115,7 @@
                                 const dx = tree.x - other.x;
                                 const dy = tree.y - other.y;
                                 const dist = Math.sqrt(dx * dx + dy * dy);
-                                if (dist < 30) {
+                                if (dist < 30 && windAllows(tree, other)) {
                                     other.state = 1;
                                 }
                             }
@@ -1112,6 +1157,7 @@
                 }
                 return false;
             });
+            sendTrucks();
 
             updateStats();
             draw();

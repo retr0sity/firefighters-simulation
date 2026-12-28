@@ -1,5 +1,4 @@
 // Tests for the simulation in index.html. Run with: node --test tests/simulation.test.js
-// A test marked "todo" describes a known bug: it is reported, but does not fail the run.
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
@@ -58,27 +57,43 @@ test('without fire trucks every fire burns out', () => {
   assert.ok(count(sim, 4) > 0);
 });
 
-test('a detected fire gets a truck as soon as one is free', { todo: 'a fire is offered to the trucks only once, when it is found; if all are busy then, nobody ever comes' }, () => {
+test('a detected fire gets a truck as soon as one is free', () => {
   let forgotten = 0;
   for (let seed = 1; seed <= 5; seed++) {
     const sim = open({ 'initial-fires': 15, auto: true }, seed);
     for (let i = 0; i < 600; i++) {
       sim.step();
-      if (sim.markers.some((m) => !m.assigned) && sim.units.some((u) => !u.assignedToFire && !u.returningToBase)) forgotten++;
+      if (sim.markers.some((m) => !m.assigned) && sim.units.some((u) => !u.assignedToFire && !u.returningToBase && u.currentWater > 0)) forgotten++;
     }
   }
   assert.equal(forgotten, 0, `in ${forgotten} of 3000 steps a truck was free while a known fire waited`);
 });
 
-test('the wind changes how the fire spreads', { todo: 'the wind menu is never read' }, () => {
-  const burnt = (wind) => {
-    const sim = open({ 'wind-direction': wind, 'num-ground': 0, 'num-scouters': 0, 'fire-spread': 30, 'forest-density': 80, 'initial-fires': 1 });
-    for (let i = 0; i < 80; i++) sim.step();
-    return sim.trees.map((t) => t.state).join('');
-  };
-  assert.notEqual(burnt(0), burnt(1));
+test('two trucks never go to the same fire', () => {
+  const sim = open({ 'initial-fires': 15, auto: true });
+  for (let i = 0; i < 600; i++) {
+    sim.step();
+    const targets = sim.units.map((u) => u.targetFire).filter(Boolean);
+    assert.equal(new Set(targets).size, targets.length);
+  }
 });
 
-test('"Initial Fires" gives that many fires', { todo: 'the same tree can be picked twice' }, () => {
+test('the wind carries the fire in its own direction', () => {
+  const beyond = { 1: (t, s) => t.y < s.y, 2: (t, s) => t.x > s.x, 3: (t, s) => t.y > s.y, 4: (t, s) => t.x < s.x };
+  for (const [wind, isBeyond] of Object.entries(beyond)) {
+    let spread = 0;
+    for (let seed = 1; seed <= 5; seed++) {
+      const sim = open({ 'wind-direction': wind, 'num-ground': 0, 'num-scouters': 0, 'fire-spread': 50, 'forest-density': 80, 'initial-fires': 1 }, seed);
+      const start = sim.trees.find((t) => t.state === 1);
+      for (let i = 0; i < 60; i++) sim.step();
+      const reached = sim.trees.filter((t) => t.state !== 0 && t !== start);
+      spread += reached.length;
+      assert.ok(reached.every((t) => isBeyond(t, start)));
+    }
+    assert.ok(spread > 0);
+  }
+});
+
+test('"Initial Fires" gives that many fires', () => {
   for (let seed = 1; seed <= 20; seed++) assert.equal(count(open({ 'initial-fires': 30 }, seed), 1), 30);
 });
