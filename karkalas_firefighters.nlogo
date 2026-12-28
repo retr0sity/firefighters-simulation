@@ -1,6 +1,6 @@
 globals [
   base-x base-y
-  wind-direction    ; 0=katholou aeras, 1=north, 2=east, 3=south, 4=west (it doesnt work properly) :)
+  wind-direction    ; 0=katholou aeras, 1=north, 2=east, 3=south, 4=west
   total-trees
   trees-burned
   trees-saved
@@ -64,7 +64,8 @@ to setup
   set simulation-ended? false  ; den exei teleiwsei akoma
 
   ; set wind direction
-  set wind-direction wind-setting
+  ; to menu dinei 0 h onoma ("north"), emeis theloume ton arithmo
+  set wind-direction position wind-setting [0 "north" "east" "south" "west"]
 
   ; ftiaxnoyme tin vash sto kentro
   ask patch base-x base-y [
@@ -147,7 +148,7 @@ end
 
 to generate-forest
   ask patches [
-    if random 100 < forest-density and (is-base? != false) [
+    if random 100 < forest-density and (is-base? != true) [
       sprout-trees 1 [
         set color green
         set size 1.2  ; megalytera dentra gia na fainontai
@@ -207,7 +208,9 @@ to-report check-simulation-end
   let burning-trees count trees with [tree-state = 1 or tree-state = 2]
 
   ; telos an den kaigontai
-  if burning-trees = 0 and not simulation-ended? [
+  ; me auto-start-fires perimenoume tin epomeni fwtia, oso uparxoun ugiei dentra
+  let more-fires-to-come (auto-start-fires and fire-start-probability > 0 and any? trees with [tree-state = 0])
+  if burning-trees = 0 and not more-fires-to-come and not simulation-ended? [
     set simulation-ended? true
 
     ; katharisma fire markers
@@ -448,7 +451,7 @@ to spread-fires
     if random 100 < fire-spread-rate [
       let spread-candidates neighbors with [ any? trees-here with [ tree-state = 0 ] ]
 
-      ;; wind effects (pou den douleuoun for some reason:( )
+      ;; wind effects
       if wind-direction != 0 [
         if wind-direction = 1 [ ;; North wind
           set spread-candidates spread-candidates with [ pycor > [ pycor ] of myself ]
@@ -687,21 +690,6 @@ forest-density
 0
 100
 40.0
-1
-1
-NIL
-HORIZONTAL
-
-SLIDER
-35
-289
-207
-322
-forest-duration
-forest-duration
-0
-100
-89.0
 1
 1
 NIL

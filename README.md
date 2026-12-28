@@ -43,7 +43,7 @@ This simulation demonstrates how coordinated emergency teams can detect fires ea
 
 ## How to Run
 1. **Install NetLogo**: Download from [NetLogo website](https://ccl.northwestern.edu/netlogo/)
-2. **Open the model**: Load `forest-fire-simulation.nlogo`
+2. **Open the model**: Load `karkalas_firefighters.nlogo`
 3. **Adjust parameters**: Use the sliders to configure your simulation
 4. **Setup**: Click "Setup" to initialize
 5. **Run**: Click "Go" to start the simulation
