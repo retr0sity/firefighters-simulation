@@ -28,9 +28,11 @@ test('the buttons start procedures that exist', () => {
   for (const button of buttons) assert.match(code, new RegExp(`^\\s*to ${button[6].trim()}\\s*$`, 'm'));
 });
 
-test('the wind menu gives the numbers that the program expects', { todo: 'the menu gives "north", the program compares with 1, so the wind does nothing' }, () => {
+test('the program knows every choice of the wind menu', () => {
   const menu = widgets.find((w) => w[0] === 'CHOOSER' && w[5] === 'wind-setting');
-  assert.doesNotMatch(menu[7], /"/);
+  const list = parts[0].match(/position wind-setting \[(.*?)\]/)[1].split(' ');
+  assert.equal(list[0], '0');
+  assert.deepEqual([...list].sort(), menu[7].trim().split(' ').sort());
 });
 
 test('the forest-duration slider does something', { todo: 'the program never reads it' }, () => assert.ok(words.has('forest-duration')));
