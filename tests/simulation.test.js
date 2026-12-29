@@ -1,8 +1,7 @@
-// Tests for the simulation in index.html. Run with: node --test tests/simulation.test.js
+// Tests for the simulation in simulation.js. Run with: node --test tests/simulation.test.js
 const { test } = require('node:test'), assert = require('node:assert/strict');
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
-const script = html.match(/<script>([\s\S]*)<\/script>/)[1];
+const script = fs.readFileSync(path.join(__dirname, '../simulation.js'), 'utf8');
 
 const settings = {
   'num-scouters': 8, 'scouter-detection': 80, 'scouter-speed': 4, 'num-ground': 6, 'water-capacity': 25, 'ground-speed': 2,
