@@ -14,6 +14,7 @@
 <link rel="preload" href="fonts/schibsted-grotesk.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="simulation.js" defer></script>
+<script src="https://retr0sity.github.io/stats.js" defer></script>
 </head>
 <body>
 <header class="top wrap">
@@ -33,8 +34,8 @@
     <canvas id="canvas" width="700" height="700" role="img" aria-label="The forest from above, with trees, fires, helicopters and fire trucks"></canvas>
     <div class="side">
       <div class="buttons">
-        <button class="main" id="goBtn" onclick="toggleSimulation()">Start</button>
-        <button onclick="setup()">New forest</button>
+        <button data-stat="Start or pause" class="main" id="goBtn" onclick="toggleSimulation()">Start</button>
+        <button data-stat="New forest" onclick="setup()">New forest</button>
       </div>
       <div class="state">
         <p class="big"><span id="stat-survival">100%</span> of the trees are alive</p>
@@ -47,29 +48,29 @@
         </dl>
       </div>
       <div class="sliders">
-        <label for="forest-density">Trees <output id="val-forest-density"></output></label><input type="range" id="forest-density" min="10" max="80" value="50">
-        <label for="fire-spread">Fire spreads <output id="val-fire-spread"></output></label><input type="range" id="fire-spread" min="5" max="50" value="8">
-        <label for="num-scouters">Helicopters <output id="val-num-scouters"></output></label><input type="range" id="num-scouters" min="0" max="20" value="8">
-        <label for="num-ground">Trucks <output id="val-num-ground"></output></label><input type="range" id="num-ground" min="0" max="20" value="6">
+        <label for="forest-density">Trees <output id="val-forest-density"></output></label><input data-stat="Change forest-density" type="range" id="forest-density" min="10" max="80" value="50">
+        <label for="fire-spread">Fire spreads <output id="val-fire-spread"></output></label><input data-stat="Change fire-spread" type="range" id="fire-spread" min="5" max="50" value="8">
+        <label for="num-scouters">Helicopters <output id="val-num-scouters"></output></label><input data-stat="Change num-scouters" type="range" id="num-scouters" min="0" max="20" value="8">
+        <label for="num-ground">Trucks <output id="val-num-ground"></output></label><input data-stat="Change num-ground" type="range" id="num-ground" min="0" max="20" value="6">
         <label for="wind-direction">Wind blows</label>
-        <select id="wind-direction">
+        <select data-stat="Change wind-direction" id="wind-direction">
           <option value="0">not at all</option>
           <option value="1">to the north</option>
           <option value="2">to the east</option>
           <option value="3">to the south</option>
           <option value="4">to the west</option>
         </select>
-        <label for="auto-start-fires">New fires start by themselves</label><input type="checkbox" id="auto-start-fires" checked>
+        <label for="auto-start-fires">New fires start by themselves</label><input data-stat="Change auto-start-fires" type="checkbox" id="auto-start-fires" checked>
       </div>
       <details>
-        <summary>More settings</summary>
+        <summary data-stat="More settings">More settings</summary>
         <div class="sliders">
-        <label for="initial-fires">Fires at the start <output id="val-initial-fires"></output></label><input type="range" id="initial-fires" min="1" max="30" value="3">
-        <label for="burn-duration">A tree burns for <output id="val-burn-duration"></output></label><input type="range" id="burn-duration" min="30" max="200" value="80">
-        <label for="scouter-detection">Helicopters see <output id="val-scouter-detection"></output></label><input type="range" id="scouter-detection" min="20" max="150" value="80">
-        <label for="scouter-speed">Helicopter speed <output id="val-scouter-speed"></output></label><input type="range" id="scouter-speed" min="1" max="10" value="4">
-        <label for="ground-speed">Truck speed <output id="val-ground-speed"></output></label><input type="range" id="ground-speed" min="1" max="5" value="2">
-        <label for="water-capacity">Water in a truck <output id="val-water-capacity"></output></label><input type="range" id="water-capacity" min="5" max="50" value="25">
+        <label for="initial-fires">Fires at the start <output id="val-initial-fires"></output></label><input data-stat="Change initial-fires" type="range" id="initial-fires" min="1" max="30" value="3">
+        <label for="burn-duration">A tree burns for <output id="val-burn-duration"></output></label><input data-stat="Change burn-duration" type="range" id="burn-duration" min="30" max="200" value="80">
+        <label for="scouter-detection">Helicopters see <output id="val-scouter-detection"></output></label><input data-stat="Change scouter-detection" type="range" id="scouter-detection" min="20" max="150" value="80">
+        <label for="scouter-speed">Helicopter speed <output id="val-scouter-speed"></output></label><input data-stat="Change scouter-speed" type="range" id="scouter-speed" min="1" max="10" value="4">
+        <label for="ground-speed">Truck speed <output id="val-ground-speed"></output></label><input data-stat="Change ground-speed" type="range" id="ground-speed" min="1" max="5" value="2">
+        <label for="water-capacity">Water in a truck <output id="val-water-capacity"></output></label><input data-stat="Change water-capacity" type="range" id="water-capacity" min="5" max="50" value="25">
         </div>
       </details>
     </div>
@@ -103,9 +104,9 @@
     <div><dt>Dense, 80%</dt><dd style="--n: 0">almost none survive</dd></div>
   </dl>
   <div class="tries">
-    <div><h3>A dense forest</h3><p>Even with the normal crew, the fire always finds a next tree.</p><button onclick="tryOut({ 'fire-spread': 25, 'forest-density': 80 })">Run it</button></div>
-    <div><h3>A gap everywhere</h3><p>Between only a few trees, the same fire goes out by itself, without any crew.</p><button onclick="tryOut({ 'fire-spread': 25, 'forest-density': 20, 'num-scouters': 0, 'num-ground': 0 })">Run it</button></div>
-    <div><h3>A strong crew</h3><p>20 helicopters and 20 fast trucks save about 87% of a normal forest, but in some runs they come too late.</p><button onclick="tryOut({ 'fire-spread': 25, 'num-scouters': 20, 'num-ground': 20, 'ground-speed': 5, 'water-capacity': 50 })">Run it</button></div>
+    <div><h3>A dense forest</h3><p>Even with the normal crew, the fire always finds a next tree.</p><button data-stat="Experiment: dense forest" onclick="tryOut({ 'fire-spread': 25, 'forest-density': 80 })">Run it</button></div>
+    <div><h3>A gap everywhere</h3><p>Between only a few trees, the same fire goes out by itself, without any crew.</p><button data-stat="Experiment: gaps" onclick="tryOut({ 'fire-spread': 25, 'forest-density': 20, 'num-scouters': 0, 'num-ground': 0 })">Run it</button></div>
+    <div><h3>A strong crew</h3><p>20 helicopters and 20 fast trucks save about 87% of a normal forest, but in some runs they come too late.</p><button data-stat="Experiment: strong crew" onclick="tryOut({ 'fire-spread': 25, 'num-scouters': 20, 'num-ground': 20, 'ground-speed': 5, 'water-capacity': 50 })">Run it</button></div>
   </div>
 </section>
 
@@ -119,6 +120,6 @@ karkalas_firefighters.nlogo    # open this file in NetLogo</code></pre>
 </section>
 </main>
 
-<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/firefighters-simulation">Read the code on GitHub</a></p></footer>
+<footer class="wrap"><p>Made by <a href="https://retr0sity.github.io/">Ioannis Karkalas</a></p><p><a href="https://github.com/retr0sity/firefighters-simulation">Read the code on GitHub</a> · <a href="https://retr0sity.github.io/privacy/">Privacy</a></p></footer>
 </body>
 </html>
